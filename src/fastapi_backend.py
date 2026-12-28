@@ -1,30 +1,32 @@
-import os
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from groq import Groq
 from openai import OpenAI
-from config import  OPENAI_API_KEY, MODEL_NAME, VISION_MODEL_NAME
-
+from config import   MODEL_NAME, GROQ_API_KEY
+import os
 
 
 
 class PromptRequest(BaseModel):
     prompt: str
-
+    image_base64: Optional[str] = None
+    image_mime_type: Optional[str] = None
 
 class PromptResponse(BaseModel):
     response: str
     model: str
-    response: str
-
+    status: str
 
 app = FastAPI(
-title="Multi-Model AI Platform for Claim Processing",
-description = "This platform is used to speed up the assessment process of  car motor insurance claims",
-version="1.0.0"
+    title="Gradio FastAPI  AI Beckend",
+    description = "FastAPI banckend for a Gradio AI Assistance",
+    version="1.0.0"
 )
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+#client = OpenAI(api_key=OPENAI_API_KEY)
+
+client = Groq(api_key=GROQ_API_KEY)
 
 @app.get("/")
 def home():
@@ -39,7 +41,7 @@ def generate_llm_response(
 ):
     try:
         if image_base64 and image_mime_type:
-            model_to_use = VISION_MODEL_NAME
+            model_to_use = MODEL_NAME
 
             messages = [
                 {
@@ -47,7 +49,7 @@ def generate_llm_response(
                     "content" : [
                         {
                             "type": "text",
-                            "text" : prompt 
+                            "text" : "Extract all vehicle damage information from this image and return JSON."
                         },
                         {
                             "type" : "image_url",
@@ -68,7 +70,7 @@ def generate_llm_response(
                 }
             ]
         response = client.chat.completions.create(
-            model = model_to_use,
+            model = MODEL_NAME,
             messages = messages,
             temperature = 0.2,
             max_tokens = 700
