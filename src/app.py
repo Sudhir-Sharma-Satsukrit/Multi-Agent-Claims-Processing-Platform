@@ -2,8 +2,9 @@ import streamlit as st
 from datetime import date
 from pypdf import PdfReader
 from io import BytesIO
-from RAG_Pipeline import extract_pdf_text
+from RAG import extract_pdf_text
 from text_extraction import customer_info
+from vision import analyse_car_damage
 
 st.set_page_config(
     page_title="Car Insurance Claim Assessment",
@@ -71,6 +72,11 @@ st.markdown(
         background: #0b172a !important; color: #ffffff !important;
         border-color: #405675 !important; border-radius: 9px !important;
     }
+    .stTextArea label {
+    width: 100%;
+    text-align: center !important;
+    display: block;
+    }
     /* Policy label colour */
     .stSelectbox label,
     .stTextInput label,
@@ -95,12 +101,15 @@ st.markdown(
         line-height: 1.6 !important;
     }
 
-    /* Disabled text area styling */
-    div[data-testid="stTextArea"] textarea:disabled {
-        color: white !important;
-        -webkit-text-fill-color: white !important;
-        opacity: 1 !important;
-    }
+
+
+    /* Change disabled text area font colour */
+    .stTextArea textarea:disabled {
+    color: white !important;
+    -webkit-text-fill-color: white !important;
+    opacity: 1 !important;
+    background-color: #1e293b !important;
+}
 
 
     .stButton > button {
@@ -161,7 +170,13 @@ if "show_images" not in st.session_state:
 # if "pdf_summary" not in st.session_state:
 #     st.session_state.pdf_summary = ""
 
+if "damage_report" not in st.session_state:
+    st.session_state.damage_report = ""
+
+
+
 display_placeholder = st.empty()
+output_placeholder = st.empty()
 
 description = st.text_area(
         "Describe what happened",
@@ -176,7 +191,6 @@ uploaded_files = st.file_uploader(
         accept_multiple_files=True,
         help="Add claim forms, invoices, reports, receipts, photos, or other supporting documents.",
     )
-
 
 
 
@@ -235,48 +249,32 @@ if assess:
                 with st.container(border=True):
                     st.write(customer_info.get("customer_description", "N/A"))
 
-            
-                    # st.session_state.pdf_summary = ""
-                    # st.subheader("Customer  Incident Summary")
+ 
+      
+             
+            with st.container(border=True):
+                st.subheader("                                                      Vehicle Damaged Assessment                                                       ")
+                uploaded_images = [
+                            file for file in uploaded_files
+                            if file.type in ["image/jpeg", "image/png"]
+                        ]
+                                
+                damage_report = analyse_car_damage(uploaded_images)
+                st.session_state.damage_report = damage_report
+                if "damage_report" in st.session_state:
+                        
+                        st.text_area(
+                            label = ".",
+                            value= damage_report, 
+                            height=200,
+                            disabled=True,
+                            width = 'stretch',
+                            label_visibility="collapsed"  
+                        )
 
-                    # if uploaded_files:
+        with output_placeholder.container(border=True):
+             st.subheader("Analysis Summary")
 
-                    #     pdf_texts = []
-
-                    #     for file in uploaded_files:
-
-                    #         if file.name.lower().endswith(".pdf"):
-
-                    #             try:
-                    #                 extracted_text = extract_pdf_text(file) 
-
-                    #                 pdf_texts.append(
-                    #                     f"Document: {file.name}\n\n"
-                    #                     f"{extracted_text}"
-                    #                 )
-
-                    #             except Exception as e:
-                    #                 st.error(
-                    #                     f"Error processing {file.name}: {e}"
-                    #                 )
-
-                    #     if pdf_texts:
-                    #         st.session_state.pdf_summary = "\n\n".join(pdf_texts)
-                    #         st.text_area(
-                    #             label="Customer Summary",
-                    #             value=st.session_state.pdf_summary,
-                    #             height=575,
-                    #             disabled=True,
-                    #             width="stretch",
-                    #             label_visibility="collapsed"                            )
-                    #     else:
-                    #         st.warning("No PDF documents found.")
-
-                    # else:
-                    #     st.warning("Please upload a PDF document.")
-
-
-   
 
         st.markdown('<div class="section-label">▣ CLAIM ASSESSMENT WORKSPACE</div>', unsafe_allow_html=True)
         progress = st.progress(0)

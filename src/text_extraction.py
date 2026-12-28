@@ -76,24 +76,12 @@ def extract_information(pdf_text):
     print("Total tokens:", response.usage.total_tokens)
     return response.choices[0].message.content
 
-
-
-
-
-
 # PDF file location
 pdf_path = "../customer_information/customer_description_2004.pdf"
 
 # Step 1: Extract PDF text
 pdf_text = extract_pdf_text(pdf_path)
 
-# # Step 2: Extract structured information
-# result = extract_information(pdf_text)
-
-# # Step 3: Display results
-# print(result)
-
-# import json
 
 result = extract_information(pdf_text)
 
