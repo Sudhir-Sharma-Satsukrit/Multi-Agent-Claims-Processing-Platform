@@ -1,92 +1,72 @@
+import json
+from pathlib import Path
+
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_chroma import Chroma
 
-import warnings
 
-# Ingest Data
-
-file_path  = "../datasets/policy_number_2001.pdf"
+file_path = "../datasets/policy_number_2001.pdf"
 
 loader = PyPDFLoader(file_path)
-
 docs = loader.load()
-#print(docs)
 
-# Text Splitting 
-
-# text = """ When hypocrisy and unrighteousness reach their peak on Earth, 
-# the arrival of the Supreme God, who is the creator of the entire universe and is 
-# seated on a mighty throne millions and trillions of miles away from Earth, is also certain."""
-
-#loader = PyPDFLoader('../data/dl-curriculum.pdf')
-#docs = loader.load( )
 
 splitter = RecursiveCharacterTextSplitter(
-    chunk_size = 50,
-    chunk_overlap = 5
-    
-) 
+    chunk_size=500,
+    chunk_overlap=50
+)
 
-chunks  = splitter.split_documents(docs)
-print(f"*********************************** {len(chunks)} ************************" )
-print(chunks)
+chunks = splitter.split_documents(docs)
 
-# TRy to use JSON structure
+print(f"Total chunks: {len(chunks)}")
 
 
-
-
-
-
-
-
-
-
-
-
-
+json_output = {
+    "file_name": Path(file_path).name,
+    "total_chunks": len(chunks),
+    "chunks": [
+        {
+            "chunk_id": i + 1,
+            "page": chunk.metadata.get("page", 0) + 1,
+            "content": chunk.page_content
+        }
+        for i, chunk in enumerate(chunks)
+    ]
+}
 
 
 
+with open("policy_output.json", "w", encoding="utf-8") as f:
+    json.dump(json_output, f, indent=4, ensure_ascii=False)
+
+#print(json.dumps(json_output, indent=4, ensure_ascii=False))
+
+embedding_model = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
 
 
+vector_store = Chroma.from_documents(
+    documents=chunks,
+    embedding=embedding_model,
+    collection_name="insurance_policies",
+    persist_directory="./chroma_db"
+)
+
+print("Embeddings successfully stored in ChromaDB!")
 
 
+query = "What is the policy coverage?"
+
+results = vector_store.similarity_search(
+    query=query,
+    k=3
+)
 
 
-# from pypdf import PdfReader
-# from io import BytesIO
-
-# def extract_pdf_text(uploaded_file):
-
-#     pdf_reader = PdfReader(BytesIO(uploaded_file.getvalue()))
-
-#     extracted_text = ""
-
-#     for page in pdf_reader.pages:
-#         text = page.extract_text() or ""
-#         extracted_text += text + "\n"
-
-#     return extracted_text
-
-
-
-
-# warnings.filterwarnings("ignore", category=DeprecationWarning)
-
-# #loader = PyPDFLoader('../data/books')
-# loader = DirectoryLoader (
-#     path = '../data/books',
-#     glob = 'Building Machine Learning Systems with Python - Second Edition.pdf',
-#     loader_cls=PyPDFLoader
-# )
-# docs = loader.lazy_load()
-
-# for documents in docs:
-#     print(documents.metadata)
-
-# print(len(docs))
-# print(docs.page_content)
-# print(docs.metadata)
-
-
+for i, doc in enumerate(results, start=1):
+    print(f"\nResult {i}")
+    print(f"Page: {doc.metadata.get('page', 0) + 1}")
+    print(f"Content: {doc.page_content}")
