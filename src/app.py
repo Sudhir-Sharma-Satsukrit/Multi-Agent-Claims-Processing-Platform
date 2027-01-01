@@ -179,14 +179,19 @@ llm = create_llm()
 prompt = create_prompt()
 
 
-
 display_placeholder = st.empty()
 output_placeholder = st.empty()
 
-question = st.text_input(
+
+valid_policy_numbers = ["NSM-2601-10482", "NSM-2601-20837", "NSM-2601-31659", "NSM-2601-42713", "NSM-2601-53891"]
+policy = st.text_input(
         "Enter your Policy Number",
         placeholder="Please enter your Policy Number...."
     )
+
+
+
+
 
 
   
@@ -205,119 +210,109 @@ st.markdown('<div class="small-note">Accepted formats: PDF, PNG, JPG, JPEG, DOCX
 assess = st.button("🔎  Assess Insurance Claim", width='stretch')
 
 if assess:
-    if not question.strip():
-        st.warning("Please enter your Policy Number")
+    if not policy.strip():
+        st.error("Invalid Policy Number. Please enter a correct policy number.")
+       
     else:
+        if policy.strip() in valid_policy_numbers:
+            st.success("Valid Policy Number")
+        
+            with display_placeholder.container(border=True):
+                col1, col2, col3  = st.columns([0.5, 1.5, 0.5])
 
-        with display_placeholder.container(border=True):
-            col1, col2, col3  = st.columns([0.5, 1.5, 0.5])
+                with col1:
+                    st.subheader("Claim Details")
+                    with st.container(border=True):
 
-            with col1:
-                st.subheader("Claim Details")
-                with st.container(border=True):
+                        col4, col5 = st.columns([2, 2])
 
-                    col4, col5 = st.columns([2, 2])
+                        with col4:
+                            st.write("**Policyholder Name:**")
+                            st.write("**Policy Number:**")
+                            st.write("**Insured Vehicle:**")
+                            st.write("**Vehicle Registration:**")
+                            st.write("**Date of Incident:**")
+                            st.write("**Incident Location:**")
 
-                    with col4:
-                        st.write("**Policyholder Name:**")
-                        st.write("**Policy Number:**")
-                        st.write("**Insured Vehicle:**")
-                        st.write("**Vehicle Registration:**")
-                        st.write("**Date of Incident:**")
-                        st.write("**Incident Location:**")
-
-                    with col5:
-                        st.write(customer_info.get("policy_holder_name", "N/A"))
-                        st.write(customer_info.get("policy_number", "N/A"))
-                        st.write(customer_info.get("insured_vehicle", "N/A"))
-                        st.write(customer_info.get("vehicle_registration", "N/A"))
-                        st.write(customer_info.get("date_of_incident", "N/A"))
-                        st.write(customer_info.get("incident_location", "N/A"))
+                        with col5:
+                            st.write(customer_info.get("policy_holder_name", "N/A"))
+                            st.write(customer_info.get("policy_number", "N/A"))
+                            st.write(customer_info.get("insured_vehicle", "N/A"))
+                            st.write(customer_info.get("vehicle_registration", "N/A"))
+                            st.write(customer_info.get("date_of_incident", "N/A"))
+                            st.write(customer_info.get("incident_location", "N/A"))
+                    
+                    
+                        #category = st.selectbox("Claim category", ["Motor", "Property", "Health", "Travel", "Liability"])
                 
-                
-                    #category = st.selectbox("Claim category", ["Motor", "Property", "Health", "Travel", "Liability"])
-            
-            with col2:
-                st.session_state.show_images = True
-                st.subheader("Vehicle Damage Image")
-                if st.session_state.show_images and uploaded_files:
+                with col2:
+                    st.session_state.show_images = True
+                    st.subheader("Vehicle Damage Image")
+                    if st.session_state.show_images and uploaded_files:
 
-                    for file in uploaded_files:
+                        for file in uploaded_files:
 
-                        if file.type.startswith("image/"):
-                            st.image(
-                            file.getvalue(),
-                            width='stretch'
-                            #caption=file.name
-                        )
-                            
-            with col3:
-                st.subheader("Customer  Incident Summary")
-                with st.container(border=True):
-                    st.write(customer_info.get("customer_description", "N/A"))
-
-    
-            with st.container(border=True):
-                st.subheader("                                                      Vehicle Damaged Assessment                                                       ")
-                uploaded_images = [
-                            file for file in uploaded_files
-                            if file.type in ["image/jpeg", "image/png"]
-                        ]
-                                
-                damage_report = analyse_car_damage(uploaded_images)
-                st.session_state.damage_report = damage_report
-                if "damage_report" in st.session_state:
-                        
-                        st.text_area(
-                            label = ".",
-                            value= damage_report, 
-                            height=200,
-                            disabled=True,
-                            width = 'stretch',
-                            label_visibility="collapsed"  
-                        )
-
-        with output_placeholder.container(border=True):
-            with st.spinner("Analysing insurance policy..."):
-                st.subheader("Analysis Summary")
-                result = generate_answer(
-                                question,
-                                vector_store,
-                                llm,
-                                prompt
+                            if file.type.startswith("image/"):
+                                st.image(
+                                file.getvalue(),
+                                width='stretch'
+                                #caption=file.name
                             )
-                
+                                
+                with col3:
+                    st.subheader("Customer  Incident Summary")
+                    with st.container(border=True):
+                        st.write(customer_info.get("customer_description", "N/A"))
 
-                st.write(result["answer"])
+        
+                with st.container(border=True):
+                    st.subheader("                                                      Vehicle Damaged Assessment                                                       ")
+                    uploaded_images = [
+                                file for file in uploaded_files
+                                if file.type in ["image/jpeg", "image/png"]
+                            ]
+                                    
+                    damage_report = analyse_car_damage(uploaded_images)
+                    st.session_state.damage_report = damage_report
+                    if "damage_report" in st.session_state:
+                            
+                            st.text_area(
+                                label = ".",
+                                value= damage_report, 
+                                height=200,
+                                disabled=True,
+                                width = 'stretch',
+                                label_visibility="collapsed"  
+                            )
+
+            with output_placeholder.container(border=True):
+                st.subheader("Analysis Summary")
+                with st.spinner("Analysing insurance policy..."):
+                    result = generate_answer(
+                                    policy,
+                                    vector_store,
+                                    llm,
+                                    prompt
+                                )
+                    
+
+                    st.write(result["answer"])
 
 
-        st.markdown('<div class="section-label">▣ CLAIM ASSESSMENT WORKSPACE</div>', unsafe_allow_html=True)
-        progress = st.progress(0)
-        status = st.empty()
-        steps = [
-            "Validating claim information...",
-            "Reviewing policy details...",
-            "Preparing evidence review...",
-            "Compiling assessment summary...",
-        ]
-        for i, step in enumerate(steps, start=1):
-            status.info(step)
-            progress.progress(i * 25)
-        status.success("Claim Assessment Completed.")
+            st.markdown('<div class="section-label">▣ CLAIM ASSESSMENT WORKSPACE</div>', unsafe_allow_html=True)
+            progress = st.progress(0)
+            status = st.empty()
+            steps = [
+                "Validating claim information...",
+                "Reviewing policy details...",
+                "Preparing evidence review...",
+                "Compiling assessment summary...",
+            ]
+            for i, step in enumerate(steps, start=1):
+                status.info(step)
+                progress.progress(i * 25)
+            status.success("Claim Assessment Completed.")
 
-##   <b>Category:</b> {category} · <b>Incident:</b> {incident_type}<br>
-        # st.markdown(
-        #     f"""
-        #     <div class="result">
-        #       <b>Evidence files:</b> {len(uploaded_files) if uploaded_files else 0}
-        #     </div>
-        #     """,
-        #     unsafe_allow_html=True,
-        # )
-        # st.warning(
-        #     ""
-        # )
-        # with st.expander("View submitted incident question"):
-        #     st.write(question)
+
 
 
