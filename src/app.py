@@ -2,9 +2,9 @@ import streamlit as st
 from datetime import date
 from pypdf import PdfReader
 from io import BytesIO
-from RAG import extract_pdf_text
 from text_extraction import customer_info
 from vision import analyse_car_damage
+from RAG import indexing, create_llm, create_prompt, generate_answer
 
 st.set_page_config(
     page_title="Car Insurance Claim Assessment",
@@ -167,22 +167,28 @@ st.markdown('<div class="section-label">▣ CLAIM DETAILS</div>', unsafe_allow_h
 if "show_images" not in st.session_state:
     st.session_state.show_images = False
 
-# if "pdf_summary" not in st.session_state:
-#     st.session_state.pdf_summary = ""
+if "rag_answer" not in st.session_state:
+    st.session_state.rag_answer = ""
 
 if "damage_report" not in st.session_state:
     st.session_state.damage_report = ""
+
+
+vector_store = indexing("../datasets")
+llm = create_llm()
+prompt = create_prompt()
 
 
 
 display_placeholder = st.empty()
 output_placeholder = st.empty()
 
-description = st.text_area(
-        "Describe what happened",
-        placeholder="Provide a clear summary of the incident, the damage or loss, and any immediate actions taken...",
-        height=105,
+question = st.text_input(
+        "Enter your Policy Number",
+        placeholder="Please enter your Policy Number...."
     )
+
+
   
 
 uploaded_files = st.file_uploader(
@@ -199,9 +205,10 @@ st.markdown('<div class="small-note">Accepted formats: PDF, PNG, JPG, JPEG, DOCX
 assess = st.button("🔎  Assess Insurance Claim", width='stretch')
 
 if assess:
-    if description.strip():
-        st.warning("Please add an incident description before starting the assessment.")
+    if not question.strip():
+        st.warning("Please enter your Policy Number")
     else:
+
         with display_placeholder.container(border=True):
             col1, col2, col3  = st.columns([0.5, 1.5, 0.5])
 
@@ -242,16 +249,14 @@ if assess:
                             file.getvalue(),
                             width='stretch'
                             #caption=file.name
-                         )
+                        )
                             
             with col3:
                 st.subheader("Customer  Incident Summary")
                 with st.container(border=True):
                     st.write(customer_info.get("customer_description", "N/A"))
 
- 
-      
-             
+    
             with st.container(border=True):
                 st.subheader("                                                      Vehicle Damaged Assessment                                                       ")
                 uploaded_images = [
@@ -273,7 +278,17 @@ if assess:
                         )
 
         with output_placeholder.container(border=True):
-             st.subheader("Analysis Summary")
+            with st.spinner("Analysing insurance policy..."):
+                st.subheader("Analysis Summary")
+                result = generate_answer(
+                                question,
+                                vector_store,
+                                llm,
+                                prompt
+                            )
+                
+
+                st.write(result["answer"])
 
 
         st.markdown('<div class="section-label">▣ CLAIM ASSESSMENT WORKSPACE</div>', unsafe_allow_html=True)
@@ -302,7 +317,7 @@ if assess:
         # st.warning(
         #     ""
         # )
-        with st.expander("View submitted incident description"):
-            st.write(description)
+        # with st.expander("View submitted incident question"):
+        #     st.write(question)
 
 
