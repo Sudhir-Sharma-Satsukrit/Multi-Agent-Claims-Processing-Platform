@@ -219,23 +219,22 @@ def main():
         prompt
     )
 
-    # Step 1: Parse outer JSON if necessary
     if isinstance(result, str):
         result = json.loads(result)
 
-    # Step 2: Parse nested JSON
+
     answer = result["answer"]
 
     if isinstance(answer, str):
         answer = json.loads(answer)
 
-    # Step 3: Combine into a clean dictionary
+
     clean_output = {
         "question": result["question"],
         "answer": answer
     }
 
-    # Step 4: Print formatted JSON
+
     print(json.dumps(clean_output, indent=4, ensure_ascii=False))
 
 if __name__ == "__main__":
